@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>小动物连连消</title>
+    <style>
+        /* 全局丰富样式与背景 */
+        body { 
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; 
+            /* 温馨可爱的渐变护眼背景 */
+            background: linear-gradient(to bottom, #fff1eb 0%, #ace0f9 100%);
+            min-height: 100vh;
+            text-align: center; 
+            margin: 0; 
+            padding: 0; 
+            touch-action: manipulation; 
+            color: #333;
+        }
+
+        /* 页面切换逻辑（隐藏与显示） */
+        .page { display: none; padding: 30px 10px; }
+        .page.active { display: block; }
+
+        /* ======== 主页样式 ======== */
+        .title { color: #d35400; font-size: 38px; margin-top: 30px; text-shadow: 2px 2px 4px rgba(0,0,0,0.1); font-weight: bold;}
+        .subtitle { font-size: 20px; color: #555; margin-bottom: 40px; }
+        .level-grid { display: flex; flex-direction: column; align-items: center; gap: 20px; }
+        .level-btn {
+            background: linear-gradient(135deg, #f6d365 0%, #fda085 100%);
+            border: none; border-radius: 50px; width: 75%; padding: 18px;
+            font-size: 24px; font-weight: bold; color: white;
+            box-shadow: 0 6px 0 #e67e22, 0 10px 15px rgba(0,0,0,0.1);
+            transition: all 0.1s; cursor: pointer;
+        }
+        .level-btn:active { transform: translateY(6px); box-shadow: 0 0 0 #e67e22; } /* 立体按压反馈 */
+
+        /* ======== 游戏页样式 ======== */
+        .header-bar { 
+            display: flex; justify-content: space-between; align-items: center; 
+            padding: 10px 20px; background-color: rgba(255,255,255,0.7); 
+            border-radius: 20px; margin: 10px 10px 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .back-btn { 
+            background-color: #bdc3c7; border: none; padding: 10px 20px; 
+            border-radius: 20px; font-size: 18px; font-weight: bold; color: white; 
+        }
+        #current-level-title { font-size: 22px; font-weight: bold; color: #d35400; }
+        
+        #game-board { display: grid; gap: 15px; justify-content: center; margin: 0 auto; max-width: 95%; }
+        .card { 
+            background-color: #ffffff; border: 4px solid #fff; border-radius: 16px; 
+            display: flex; align-items: center; justify-content: center; 
+            box-shadow: 0 6px 0 #bdc3c7, 0 8px 10px rgba(0,0,0,0.1); /* 立体感卡片 */
+            transition: all 0.2s; user-select: none; cursor: pointer;
+        }
+        .card.selected { 
+            background-color: #fff4e6; border-color: #f1c40f; 
+            transform: translateY(6px) scale(0.95); box-shadow: 0 0 0; /* 点击陷下去凹陷感 */
+        }
+        .card.hidden { opacity: 0; pointer-events: none; transform: scale(0.5); }
+
+        .game-action-btn { 
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            display: none; border: none; padding: 15px 30px; font-size: 24px; font-weight: bold; 
+            color: #006030; border-radius: 50px; margin-top: 30px; width: 70%; 
+            box-shadow: 0 6px 0 #27ae60;
+        }
+
+        #message { font-size: 28px; color: #ff4757; margin-top: 25px; font-weight: bold; height: 40px; text-shadow: 1px 1px 2px rgba(255,255,255,0.8); }
+
+        /* ======== 通关庆典页 ======== */
+        .celebrate-icon { font-size: 100px; margin-top: 50px; animation: bounce 2s infinite; }
+        .victory-title { font-size: 40px; color: #e15f41; margin: 20px 0; font-weight: bold;}
+        .victory-text { font-size: 22px; color: #555; margin-bottom: 40px;}
+        
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-30px); }
+            60% { transform: translateY(-15px); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. 主页（关卡选择） -->
+    <div id="page-home" class="page active">
+        <div class="title">🌟 动物连连消 🌟</div>
+        <div class="subtitle">请选择今天要挑战的关卡</div>
+        <div class="level-grid">
+            <button class="level-btn" onclick="startLevel(0)">第 1 关 (入门)</button>
+            <button class="level-btn" onclick="startLevel(1)">第 2 关 (初级)</button>
+            <button class="level-btn" onclick="startLevel(2)">第 3 关 (中级)</button>
+            <button class="level-btn" onclick="startLevel(3)">第 4 关 (高级)</button>
+            <button class="level-btn" style="background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%); color: #d63031; box-shadow: 0 6px 0 #ff7675;" onclick="startLevel(4)">第 5 关 (终极挑战)</button>
+        </div>
+    </div>
+
+    <!-- 2. 游戏游玩页 -->
+    <div id="page-game" class="page">
+        <div class="header-bar">
+            <button class="back-btn" onclick="goHome()">返回</button>
+            <div id="current-level-title">第1关</div>
+            <div style="width: 50px;"></div> <!-- 占位符保持居中 -->
+        </div>
+        
+        <div id="game-board"></div>
+        <div id="message"></div>
+        <button id="next-btn" class="game-action-btn" onclick="nextLevel()">进入下一关</button>
+    </div>
+
+    <!-- 3. 全通关庆典页 -->
+    <div id="page-victory" class="page">
+        <div class="celebrate-icon">🎉 🏆 🎉</div>
+        <div class="victory-title">恭喜完全通关！</div>
+        <div class="victory-text">您的眼力太棒了！<br>所有关卡都被您征服啦！</div>
+        <button class="level-btn" onclick="goHome()">返回主页</button>
+    </div>
+
+<script>
+    const animalDict = [
+        { emoji: '🐶', name: '小狗' }, { emoji: '🐱', name: '小猫' },
+        { emoji: '🐰', name: '小兔子' }, { emoji: '🐼', name: '大熊猫' },
+        { emoji: '🐯', name: '小老虎' }, { emoji: '🐷', name: '小猪' },
+        { emoji: '🐵', name: '小猴子' }, { emoji: '🐔', name: '大公鸡' }
+    ];
+    
+    const levels = [
+        { level: 1, cols: 2, pairs: 2 }, 
+        { level: 2, cols: 3, pairs: 3 },
+        { level: 3, cols: 4, pairs: 4 }, 
+        { level: 4, cols: 4, pairs: 6 }, 
+        { level: 5, cols: 4, pairs: 8 }
+    ];
+
+    let currentLevelIndex = 0; let selectedCards = []; let matchedPairs = 0; let isProcessing = false;
+
+    // 升级版：调用手机自带原生AI语音引擎，不联网也能秒出声，解决小猪没声音问题
+    function speakText(text) {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel(); // 停掉上一句
+            let msg = new SpeechSynthesisUtterance(text);
+            msg.lang = 'zh-CN'; // 设为中文
+            msg.rate = 1.0; // 语速正常
+            window.speechSynthesis.speak(msg);
+        }
+    }
+
+    // 切换页面的核心函数
+    function showPage(pageId) {
+        document.getElementById('page-home').classList.remove('active');
+        document.getElementById('page-game').classList.remove('active');
+        document.getElementById('page-victory').classList.remove('active');
+        document.getElementById(pageId).classList.add('active');
+    }
+
+    // 回到主页
+    function goHome() {
+        showPage('page-home');
+        speakText("请选择关卡");
+    }
+
+    // 主页点击：开始某一关
+    function startLevel(index) {
+        currentLevelIndex = index;
+        showPage('page-game');
+        speakText(`第 ${index + 1} 关开始`);
+        loadLevel();
+    }
+
+    // 点击进入下一关
+    function nextLevel() {
+        currentLevelIndex++;
+        speakText(`第 ${currentLevelIndex + 1} 关开始`);
+        loadLevel();
+    }
+
+    // 加载网格和动物
+    function loadLevel() {
+        const levelData = levels[currentLevelIndex]; 
+        const board = document.getElementById('game-board');
+        const nextBtn = document.getElementById('next-btn');
+        const msg = document.getElementById('message');
+        
+        document.getElementById('current-level-title').innerText = `🏆 第 ${levelData.level} 关`;
+        
+        board.innerHTML = ''; msg.innerText = ''; nextBtn.style.display = 'none';
+        selectedCards = []; matchedPairs = 0; isProcessing = false;
+        
+        // 动态调整卡片大小，适应手机不同屏幕
+        let cardSize = levelData.cols > 3 ? 70 : 100; 
+        let fontSize = levelData.cols > 3 ? 50 : 65;
+        board.style.gridTemplateColumns = `repeat(${levelData.cols}, ${cardSize}px)`;
+        
+        let gameAnimals = [];
+        for (let i = 0; i < levelData.pairs; i++) {
+            gameAnimals.push(animalDict[i % animalDict.length]); gameAnimals.push(animalDict[i % animalDict.length]);
+        }
+        
+        gameAnimals.sort(() => Math.random() - 0.5); // 洗牌
+        
+        gameAnimals.forEach((animal, index) => {
+            const card = document.createElement('div');
+            card.className = 'card'; 
+            card.style.height = cardSize + 'px'; // 宽度由grid决定，高度用这个
+            card.style.fontSize = fontSize + 'px'; 
+            card.innerText = animal.emoji; 
+            card.dataset.name = animal.name;
+            
+            card.onclick = () => handleCardClick(card); 
+            board.appendChild(card);
+        });
+    }
+
+    // 点击卡片判断逻辑
+    function handleCardClick(card) {
+        if (isProcessing || card.classList.contains('hidden') || card.classList.contains('selected')) return;
+        
+        speakText(card.dataset.name); 
+        card.classList.add('selected'); 
+        selectedCards.push(card);
+        
+        if (selectedCards.length === 2) {
+            isProcessing = true; 
+            setTimeout(() => {
+                if (selectedCards[0].dataset.name === selectedCards[1].dataset.name) {
+                    selectedCards[0].classList.add('hidden'); selectedCards[1].classList.add('hidden');
+                    speakText("消除了"); matchedPairs++;
+                    
+                    if (matchedPairs === levels[currentLevelIndex].pairs) {
+                        setTimeout(checkWinState, 600);
+                    }
+                } else {
+                    selectedCards[0].classList.remove('selected'); selectedCards[1].classList.remove('selected');
+                }
+                selectedCards = []; isProcessing = false; 
+            }, 600); // 老人家需要多一点时间看清楚
+        }
+    }
+
+    // 判断：是准备下一关，还是全部通关？
+    function checkWinState() {
+        if (currentLevelIndex === levels.length - 1) { // 如果是最后一关（第5关）
+            showPage('page-victory');
+            speakText("恭喜通关！您的眼力太棒了！");
+        } else { // 如果不是最后一关
+            document.getElementById('message').innerText = "太棒啦！顺利过关！"; 
+            document.getElementById('next-btn').style.display = 'inline-block';
+            speakText("太棒了，顺利过关");
+        }
+    }
+</script>
+
+</body>
+</html>
